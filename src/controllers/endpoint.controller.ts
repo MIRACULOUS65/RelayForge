@@ -1,5 +1,7 @@
 import type { RequestHandler } from "express";
 
+import { AppError } from "../utils/app-error.js";
+
 import * as endpointService from "../services/endpoint.service.js";
 
 import {
@@ -38,13 +40,23 @@ export const getProjectEndpoints: RequestHandler = async (req, res) => {
 };
 
 // DELETE /v1/endpoints/:endpointId
+
 export const deleteEndpoint: RequestHandler = async (req, res) => {
   const { endpointId } = endpointParamsSchema.parse(req.params);
 
-  const endpoint = await endpointService.deleteEndpoint(endpointId);
+  const auth = req.auth;
+
+  if (!auth) {
+    throw new AppError(401, "Authentication required");
+  }
+
+  const endpoint = await endpointService.deactivateEndpoint(
+    endpointId,
+    auth.projectId
+  );
 
   res.status(200).json({
-    message: "Endpoint deleted successfully",
+    message: "Endpoint deactivated successfully",
     data: endpoint,
   });
 };

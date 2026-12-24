@@ -1,25 +1,32 @@
 import { Router } from "express";
 
 import * as projectController from "../controllers/project.controller.js";
+
 import * as endpointController from "../controllers/endpoint.controller.js";
+
+import { authorizeProject } from "../middleware/authorize-project.js";
 
 const router = Router();
 
-// Project routes
-router.post("/", projectController.createProject);
+// Retrieve one project.
+// API key can only access its own project.
+router.get(
+  "/:projectId",
+  authorizeProject,
+  projectController.getProjectById
+);
 
-router.get("/", projectController.getAllProjects);
-
-router.get("/:projectId", projectController.getProjectById);
-
-// Nested endpoint routes
+// Register an endpoint under a project.
 router.post(
   "/:projectId/endpoints",
+  authorizeProject,
   endpointController.createEndpoint
 );
 
+// Retrieve endpoints belonging to a project.
 router.get(
   "/:projectId/endpoints",
+  authorizeProject,
   endpointController.getProjectEndpoints
 );
 

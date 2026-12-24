@@ -63,6 +63,22 @@ export const errorHandler: ErrorRequestHandler = (
     return;
   }
 
+  // Handle request bodies exceeding the configured size limit.
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    error.type === "entity.too.large"
+  ) {
+    res.status(413).json({
+      error: {
+        message: "Request body is too large",
+      },
+    });
+
+    return;
+  }
+
   // Handle known PostgreSQL errors.
   if (isDatabaseError(error)) {
     if (error.code === "23505") {

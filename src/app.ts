@@ -1,19 +1,23 @@
 import express from "express";
 
 import { pool } from "./config/database.js";
-
+import eventRoutes from "./routes/event.routes.js";
 import projectRoutes from "./routes/project.routes.js";
 import endpointRoutes from "./routes/endpoint.routes.js";
+
+import { authenticateApiKey } from "./middleware/authenticate-api-key.js";
 
 import { AppError } from "./utils/app-error.js";
 import { errorHandler } from "./middleware/error-handler.js";
 
 const app = express();
 
-// Middleware to parse JSON request bodies.
-app.use(express.json());
+// Parse incoming JSON.
+app.use(express.json({
+  limit: "100kb",
+}));
 
-// Health check.
+// Public health check.
 app.get("/health", async (_req, res) => {
   const result = await pool.query(
     "SELECT NOW() AS database_time"
@@ -27,13 +31,24 @@ app.get("/health", async (_req, res) => {
   });
 });
 
-// Project APIs.
+// All API routes below /v1 require authentication.
+app.use("/v1", authenticateApiKey);
+
+// Public health check is above this section.
+
+// All API routes require authentication.
+app.use("/v1", authenticateApiKey);
+
+// Protected project routes.
 app.use("/v1/projects", projectRoutes);
 
-// Endpoint APIs.
+// Protected endpoint routes.
 app.use("/v1/endpoints", endpointRoutes);
 
-// Handle unknown routes.
+// Protected event routes.
+app.use("/v1/events", eventRoutes);
+
+// Unknown route handler.
 app.use((req, _res, next) => {
   next(
     new AppError(
@@ -43,7 +58,8 @@ app.use((req, _res, next) => {
   );
 });
 
-// Centralized error handler must be registered last.
+// Centralized error handler.
+
 app.use(errorHandler);
 
 export default app;

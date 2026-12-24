@@ -39,11 +39,22 @@ export const getEndpointsByProjectId = async (
 };
 
 // Delete an endpoint.
-export const deleteEndpoint = async (endpointId: string) => {
-  const endpoint = await endpointRepository.deleteEndpointById(endpointId);
+
+export const deactivateEndpoint = async (
+  endpointId: string,
+  projectId: string
+) => {
+  const endpoint =
+    await endpointRepository.deactivateEndpointById(
+      endpointId,
+      projectId
+    );
 
   if (!endpoint) {
-    throw new AppError(404, "Endpoint not found");
+    throw new AppError(
+      404,
+      "Endpoint not found or already inactive"
+    );
   }
 
   return endpoint;
